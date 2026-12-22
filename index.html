@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0c1011">
+<title>CITY LIFE</title>
+<style>html,body{margin:0;height:100%;background:#0c1011;overflow:hidden}iframe{border:0;width:100%;height:100%;display:block}#loadfail{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:#0c1011f2;color:#fff;font-family:Tahoma,Arial,sans-serif;text-align:center}
+#loadfail .box{padding:24px 20px;max-width:320px}
+#loadfail p{margin:0 0 10px;font-size:19px;font-weight:700}
+#loadfail p.s{font-size:14px;font-weight:400;color:#b9c2c8;margin-bottom:18px}
+#loadfail button{font:inherit;font-size:17px;font-weight:700;padding:12px 26px;border:0;border-radius:12px;background:#ff3d7f;color:#fff}
+</style>
+</head><body>
+<iframe id="g" src="play.html?v=cl5" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; clipboard-write"></iframe>
+<div id="loadfail" hidden><div class="box"><p>التحميل اتقطع</p><p class="s">النت فصل أثناء تنزيل ملفات اللعبة. اتأكد من الاتصال وجرب تاني.</p><button id="retryBtn">إعادة المحاولة</button></div></div>
+<script>
+var port=null,frame=document.getElementById('g');
+var failEl=document.getElementById('loadfail');
+function showFail(){try{failEl.hidden=false}catch(e){}}
+try{document.getElementById('retryBtn').onclick=function(){try{location.reload()}catch(e){}}}catch(e){}
+async function getPack(file){
+ var lastErr=null;
+ for(var i=0;i<3;i++){
+  try{
+   var r=await fetch(file,{cache:'force-cache'});
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   var b=await r.arrayBuffer();
+   if(!b||!b.byteLength)throw new Error('empty');
+   return b;
+  }catch(e){lastErr=e;await new Promise(function(res){setTimeout(res,700*(i+1))});}
+ }
+ throw lastErr||new Error('pack failed');
+}
+window.addEventListener('message',function(e){
+  var d=e.data||{};
+  if(d.channel==='1gamed'&&d.type==='yallamiami-port'){
+    port=e.ports&&e.ports[0]; if(!port)return;
+    port.onmessage=async function(ev){
+      var m=ev.data||{};
+      if(m.type==='readPack'&&ev.ports&&ev.ports[0]){
+        var ch=ev.ports[0];
+        try{var b=await getPack(m.file);ch.postMessage(b,[b]);}catch(err){showFail();}
+        return;
+      }
+      if(m.type==='loadError'){try{console.error('game load error')}catch(x){}}
+    };
+    if(port.start)port.start();
+    document.title='CITY LIFE';
+    var lang=(navigator.language||'ar').slice(0,2)==='ar'?'ar':'en';
+    [0,400,1200,2500,4500,7000].forEach(function(t){setTimeout(function(){try{port.postMessage({type:'start',values:{},writable:true,language:lang})}catch(e){}},t)});
+  }
+});
+</script>
+</body></html>
